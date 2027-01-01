@@ -24,7 +24,7 @@
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <None Update="engine\VideoBundle.Downloader.exe" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="tools\ffmpeg\bin\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="tools\ffmpeg\bin\ffmpeg.exe" Condition="Exists('tools\ffmpeg\bin\ffmpeg.exe')" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\licenses\FFmpeg-GPLv3.txt" Link="licenses\FFmpeg-GPLv3.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="asr\crispasr.exe" Condition="Exists('asr\crispasr.exe')" CopyToOutputDirectory="PreserveNewest" />
     <None Include="asr\openblas.dll" Condition="Exists('asr\openblas.dll')" CopyToOutputDirectory="PreserveNewest" />
