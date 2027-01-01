@@ -1,0 +1,130 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">Video Bundle：把视频变成 AI 能读懂的图文套件</title>
+  <desc id="heroDesc">左侧写着粘贴 B 站或抖音链接，自动整理旁白、时间码、原声切片和关键画面。右侧展示 AI套件 输出文件夹，包含 bundle.md、frames、audio，以及带时间码的旁白文字和关键画面缩略图。</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B0B10"/>
+      <stop offset="0.58" stop-color="#0E0E15"/>
+      <stop offset="1" stop-color="#11131D"/>
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(980 40) rotate(132) scale(430 310)">
+      <stop offset="0" stop-color="#0A84FF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#0A84FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGreen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(660 420) rotate(-54) scale(360 240)">
+      <stop offset="0" stop-color="#30D158" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#30D158" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frameA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1D2638"/>
+      <stop offset="1" stop-color="#10131C"/>
+    </linearGradient>
+    <linearGradient id="frameB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A2236"/>
+      <stop offset="1" stop-color="#11121B"/>
+    </linearGradient>
+    <linearGradient id="frameC" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#18312B"/>
+      <stop offset="1" stop-color="#10151A"/>
+    </linearGradient>
+    <clipPath id="heroClip"><rect width="1200" height="420" rx="0"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#heroClip)">
+    <rect width="1200" height="420" fill="url(#bg)"/>
+    <rect width="1200" height="420" fill="url(#glowBlue)"/>
+    <rect width="1200" height="420" fill="url(#glowGreen)"/>
+
+    <!-- 左侧主文案 -->
+    <g font-family="'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', 'Segoe UI', sans-serif">
+      <rect x="56" y="42" width="298" height="38" rx="19" fill="#12141C" stroke="#2A2D39"/>
+      <circle cx="78" cy="61" r="4" fill="#30D158"/>
+      <text x="92" y="69" fill="#B7BAC6" font-size="22" font-weight="600" letter-spacing="1.2">VIDEO BUNDLE · WINDOWS</text>
+
+      <text x="56" y="145" fill="#F5F5F7" font-size="50" font-weight="800" letter-spacing="0.5">把视频，变成</text>
+      <text x="56" y="207" fill="#F5F5F7" font-size="50" font-weight="800" letter-spacing="0.5">AI 能读懂的<tspan fill="#58B8FF">图文套件</tspan></text>
+
+      <text x="56" y="261" fill="#A9AAB5" font-size="24">粘贴 B 站 / 抖音链接，自动整理旁白、时间码、</text>
+      <text x="56" y="295" fill="#A9AAB5" font-size="24">原声切片和关键画面，直接交给 AI 阅读。</text>
+
+      <g font-size="22" font-weight="600">
+        <rect x="56" y="328" width="76" height="38" rx="19" fill="#132A44" stroke="#1D4F7A"/>
+        <text x="94" y="354" fill="#7CC6FF" text-anchor="middle">B 站</text>
+        <rect x="144" y="328" width="76" height="38" rx="19" fill="#132A44" stroke="#1D4F7A"/>
+        <text x="182" y="354" fill="#7CC6FF" text-anchor="middle">抖音</text>
+        <rect x="232" y="328" width="124" height="38" rx="19" fill="#12231B" stroke="#24563D"/>
+        <text x="294" y="354" fill="#89DBA4" text-anchor="middle">本地运行</text>
+      </g>
+
+      <text x="56" y="398" fill="#70727F" font-size="21">Windows 10 / 11 · 自带 FFmpeg 与语音识别，无需 Python</text>
+    </g>
+
+    <!-- 右侧：真实输出结构示意 -->
+    <g font-family="'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', 'Segoe UI', sans-serif">
+      <rect x="640" y="34" width="510" height="352" rx="24" fill="#101116" stroke="#282A35" stroke-width="1.5"/>
+      <path d="M640 82 H1150" stroke="#22242E"/>
+
+      <circle cx="668" cy="58" r="5" fill="#3B3D49"/>
+      <circle cx="686" cy="58" r="5" fill="#3B3D49"/>
+      <circle cx="704" cy="58" r="5" fill="#3B3D49"/>
+      <text x="726" y="65" fill="#C7C9D3" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="22" font-weight="600">AI套件_BV1dP2Tz1EU5</text>
+
+      <!-- 文件标签 -->
+      <g font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="20" font-weight="600">
+        <rect x="662" y="98" width="104" height="32" rx="10" fill="#17283A" stroke="#26557A"/>
+        <text x="679" y="121" fill="#8BCBFF">bundle.md</text>
+        <rect x="776" y="98" width="90" height="32" rx="10" fill="#171922" stroke="#2B2E3A"/>
+        <text x="791" y="121" fill="#AEB1BE">frames/</text>
+        <rect x="876" y="98" width="84" height="32" rx="10" fill="#171922" stroke="#2B2E3A"/>
+        <text x="891" y="121" fill="#AEB1BE">audio/</text>
+      </g>
+
+      <!-- 逐句文字与时间码 -->
+      <rect x="662" y="148" width="466" height="64" rx="14" fill="#14151D" stroke="#242733"/>
+      <rect x="662" y="148" width="5" height="64" rx="2.5" fill="#0A84FF"/>
+      <text x="682" y="175" fill="#6EC0FF" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="20">00:12</text>
+      <text x="744" y="175" fill="#747786" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="20">[00:12–00:19]</text>
+      <text x="682" y="201" fill="#E7E8EF" font-size="21">先打开设置，选择清晰度，再粘贴链接…</text>
+
+      <!-- 关键画面缩略图 -->
+      <g>
+        <rect x="662" y="230" width="144" height="82" rx="12" fill="url(#frameA)" stroke="#2B3142"/>
+        <path d="M682 286 L708 264 L728 278 L748 257 L786 286 Z" fill="#33405A" opacity="0.85"/>
+        <circle cx="686" cy="250" r="7" fill="#4D6289" opacity="0.8"/>
+        <rect x="672" y="286" width="70" height="19" rx="6" fill="#0B0C11" opacity="0.82"/>
+        <text x="680" y="300" fill="#D9DCE7" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="19">00:12</text>
+
+        <rect x="822" y="230" width="144" height="82" rx="12" fill="url(#frameB)" stroke="#4A3C62" stroke-width="1.5"/>
+        <rect x="842" y="246" width="62" height="42" rx="6" fill="#433754"/>
+        <rect x="910" y="254" width="38" height="7" rx="3.5" fill="#5A4B72"/>
+        <rect x="910" y="268" width="28" height="7" rx="3.5" fill="#4D4162"/>
+        <rect x="832" y="286" width="70" height="19" rx="6" fill="#0B0C11" opacity="0.82"/>
+        <text x="840" y="300" fill="#D9DCE7" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="19">00:15</text>
+
+        <rect x="982" y="230" width="146" height="82" rx="12" fill="url(#frameC)" stroke="#2B473E"/>
+        <path d="M1000 288 L1028 267 L1048 280 L1068 264 L1108 288 Z" fill="#2A4D41" opacity="0.9"/>
+        <circle cx="1088" cy="250" r="8" fill="#3C6B5A" opacity="0.75"/>
+        <rect x="992" y="286" width="70" height="19" rx="6" fill="#0B0C11" opacity="0.82"/>
+        <text x="1000" y="300" fill="#D9DCE7" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="19">00:18</text>
+      </g>
+
+      <!-- 原声切片波形 -->
+      <rect x="662" y="326" width="466" height="44" rx="12" fill="#14151D" stroke="#242733"/>
+      <g fill="#30D158" opacity="0.85">
+        <rect x="680" y="342" width="4" height="12" rx="2"/>
+        <rect x="691" y="335" width="4" height="26" rx="2"/>
+        <rect x="702" y="339" width="4" height="18" rx="2"/>
+        <rect x="713" y="330" width="4" height="36" rx="2"/>
+        <rect x="724" y="338" width="4" height="20" rx="2"/>
+        <rect x="735" y="334" width="4" height="28" rx="2"/>
+        <rect x="746" y="341" width="4" height="14" rx="2"/>
+        <rect x="757" y="336" width="4" height="24" rx="2"/>
+        <rect x="768" y="332" width="4" height="32" rx="2"/>
+        <rect x="779" y="340" width="4" height="16" rx="2"/>
+        <rect x="790" y="337" width="4" height="22" rx="2"/>
+      </g>
+      <text x="804" y="355" fill="#8D909D" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace" font-size="19">seg_003_12000-19000ms.m4a</text>
+    </g>
+  </g>
+</svg>

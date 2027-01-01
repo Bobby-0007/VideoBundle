@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>VideoBundle</AssemblyName>
+    <RootNamespace>VideoBundle</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <None Update="engine\VideoBundle.Downloader.exe" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="tools\ffmpeg\bin\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\licenses\FFmpeg-GPLv3.txt" Link="licenses\FFmpeg-GPLv3.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="asr\crispasr.exe" Condition="Exists('asr\crispasr.exe')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="asr\openblas.dll" Condition="Exists('asr\openblas.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="asr\cohere-transcribe-2-nano-q4_k.gguf" Condition="Exists('asr\cohere-transcribe-2-nano-q4_k.gguf')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="asr\LICENSE" Condition="Exists('asr\LICENSE')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="asr\THIRD_PARTY_NOTICES.txt" Condition="Exists('asr\THIRD_PARTY_NOTICES.txt')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\README.md;..\..\LICENSE;..\..\NOTICE.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\licenses\**\*" Exclude="..\..\licenses\FFmpeg-GPLv3.txt" Link="licenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\doc\**\*" Link="doc\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

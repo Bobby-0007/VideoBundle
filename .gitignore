@@ -1,0 +1,51 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+*.pdb
+*.cache
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.sln.iml
+
+# Local runtime data
+settings.json
+cookies*.txt
+*.log
+*.tmp
+*.part
+
+# Local development artifacts
+shots/
+tools/out/
+src/VideoBundle/tools/ffmpeg/bin/ffmpeg.exe
+src/VideoBundle/asr/crispasr.exe
+src/VideoBundle/asr/openblas.dll
+src/VideoBundle/asr/*.gguf
+src/VideoBundle/asr/LICENSE
+src/VideoBundle/asr/THIRD_PARTY_NOTICES.txt
+dist/
+publish/
+node_modules/
+
+# Python environments and generated caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+models/
+
+# Diagnostic reports and rollback copies
+*.bak-*
+*.backup-*
+doctor-report*.json
+cleanup-manifest.json
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

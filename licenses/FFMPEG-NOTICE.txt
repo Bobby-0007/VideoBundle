@@ -1,0 +1,29 @@
+FFmpeg third-party notice
+==========================
+
+VideoBundle release archives include a separate FFmpeg executable under
+`tools/ffmpeg/bin/ffmpeg.exe`. VideoBundle starts it as a separate process for
+media probing, muxing, audio extraction, frame capture, scene detection, and
+audio slicing.
+
+The release binary used by this repository is the Windows essentials build from
+GyanD's FFmpeg builds:
+
+- Project: https://ffmpeg.org/
+- Build provider: https://www.gyan.dev/ffmpeg/builds/
+- Archive used by the release script: https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip
+- Archive SHA-256: 60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba
+- FFmpeg license information: https://ffmpeg.org/legal.html
+- FFmpeg source code: https://github.com/FFmpeg/FFmpeg
+- Corresponding source release for 9.0.2: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+- Build scripts: https://github.com/GyanD/codexffmpeg
+- FFmpeg source snapshots and build information: https://www.gyan.dev/ffmpeg/builds/
+
+The GyanD essentials build reports GPL-enabled configuration. The FFmpeg
+executable is therefore covered by the applicable GPL terms and is a separate
+third-party component. VideoBundle's own source remains MIT licensed. This
+notice does not grant additional rights to FFmpeg or its dependencies.
+
+For each release, record the exact FFmpeg version, archive SHA-256, and source
+or build URL in the release notes. Do not replace the binary with a different
+build without updating this notice and the release metadata.

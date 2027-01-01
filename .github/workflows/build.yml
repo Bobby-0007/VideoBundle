@@ -1,0 +1,68 @@
+name: build-and-release
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run offline tests
+        run: ./tools/test.ps1
+      - name: Fetch pinned FFmpeg and ASR runtime/model
+        run: |
+          ./tools/fetch-ffmpeg.ps1
+          ./tools/fetch-asr.ps1
+      - name: Publish Windows x64 app
+        run: dotnet publish src/VideoBundle/VideoBundle.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist/VideoBundle
+      - name: Package documentation, assets, licenses and tools
+        run: |
+          $output = 'dist/VideoBundle'
+          Copy-Item README.md,LICENSE,NOTICE.md -Destination $output -Force
+          foreach ($dir in 'doc','licenses') {
+            $dest = New-Item -ItemType Directory -Path "$output/$dir" -Force
+            Get-ChildItem -LiteralPath $dir -Force | Copy-Item -Destination $dest.FullName -Recurse -Force
+          }
+          Get-ChildItem -LiteralPath $output -Filter '*.pdb' -Recurse -Force -File | Remove-Item -Force
+      - name: Verify release
+        run: ./tools/verify-release.ps1 -ReleaseDir dist/VideoBundle
+      - name: Archive verified build
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: Compress-Archive -Path dist/VideoBundle/* -DestinationPath dist/VideoBundle-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: verified-release
+          path: dist/VideoBundle-win-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: VideoBundle-win-x64.zip
+          fail_on_unmatched_files: true
