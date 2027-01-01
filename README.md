@@ -60,7 +60,7 @@ AI套件_BVxxxxxxxxxx/
 ├── sentences.json         # 完整识别文字与起止时间
 ├── frames/                # 关键画面截图
 ├── audio/                 # 每句旁白对应的原声切片
-├── 复刻任务向导.md         # 可选：按视频逐步复刻的任务书
+├── 复刻任务书.md         # 可选：按视频逐步复刻的任务书
 └── video.mp4              # 可选：解析文件 + 视频时保留
 ```
 
@@ -77,14 +77,14 @@ AI 可以先读 `bundle.md`；遇到术语、参数或操作不确定的地方�
 
 - **解析文件**：生成文字、截图和逐句音频，不保留原视频。
 - **解析文件 + 视频**：额外保留 `video.mp4`，方便回看。
-- **一键生成复刻向导**：在保留原视频的基础上，生成 `复刻任务向导.md`，把步骤、参数、顺序和验证要求整理成 AI 可执行的复刻入口。
+- **生成复刻任务书**：在保留原视频的基础上，生成 `复刻任务书.md`，把步骤、参数、顺序和验证要求整理成 AI 可执行的复刻入口。
 - **只要视频**：只下载视频文件，不生成文字和截图。
 
 ## 快速开始
 
 ### 使用 Windows 发布包
 
-1. 从 GitHub Releases 下载 `VideoBundle-win-x64.zip`。
+1. 从项目的 [Releases 页面](https://github.com/Bobby-0007/VideoBundle/releases/latest) 下载 `VideoBundle-win-x64.zip`。
 2. **完整解压**到普通文件夹，不要只复制 `VideoBundle.exe`。
 3. 双击 `VideoBundle.exe`。
 4. 粘贴 B 站或抖音视频链接，点击「读取」。
@@ -96,7 +96,7 @@ AI 可以先读 `bundle.md`；遇到术语、参数或操作不确定的地方�
 
 1. 粘贴链接并点击「读取」；
 2. 选择「解析文件 + 视频」；
-3. 需要逐步复刻说明时勾选「一键生成复刻向导」；
+3. 需要逐步复刻说明时勾选「生成复刻任务书」；
 4. 点击「开始解析」。
 
 程序会调用包内的 `asr\crispasr.exe` 和 `asr\cohere-transcribe-2-nano-q4_k.gguf` 识别音轨，再切出逐句音频、抓取关键画面并写入资料包。`asr` 文件夹中的 `crispasr.exe`、`openblas.dll`、`cohere-transcribe-2-nano-q4_k.gguf` 缺一不可。
@@ -115,16 +115,16 @@ AI 可以先读 `bundle.md`；遇到术语、参数或操作不确定的地方�
 .\VideoBundle.exe bundle "https://www.douyin.com/video/7000000000000000000" "D:\VideoBundle"
 ```
 
-加 `--guide` 会保留原视频并额外生成复刻任务向导；不加时只生成基础解析文件。
+加 `--guide` 会保留原视频并额外生成复刻任务书；本程序不调用模型、不自动执行、不验证复刻结果，需交给外部 AI 或人工处理；不加时只生成基础解析文件。
 
 ## 系统要求与语音识别
 
 - 面向 **Windows 10 / 11 x64**，界面使用 WPF。
 - 发布包自带 FFmpeg 9.0.2、CrispASR v0.8.61 Windows x64 CPU 版和 Cohere Transcribe 2 Nano（GGUF Q4_K，283,641,920 字节）。
-- B 站视频下载由独立的 `engine\VideoBundle.Downloader.exe` 完成；它是 [nilaoda/BBDown](https://github.com/nilaoda/BBDown) 1.6.3（MIT License）的上游未修改可执行文件，重命名后随发布包分发，不包含对 BBDown 源码的修改。许可证见 `licenses/BBDown-LICENSE.txt`，来源说明见 [NOTICE.md](NOTICE.md)。
+- B 站视频下载由独立的 `engine\VideoBundle.Downloader.exe` 完成；当前固定为 [nilaoda/BBDown](https://github.com/nilaoda/BBDown) 1.6.3（MIT License，核查时上游最新 Release）的未修改可执行文件，重命名后随发布包分发，不包含对 BBDown 源码的修改。站点接口变化可能导致下载失败；许可证见 `licenses/BBDown-LICENSE.txt`，来源说明见 [NOTICE.md](NOTICE.md)。
 - 语音识别引擎为 [CrispStrobe/CrispASR](https://github.com/CrispStrobe/CrispASR) v0.8.61（MIT License），以未修改的上游 Windows x64 CPU 二进制随包分发；许可证见 `licenses\CrispASR-LICENSE.txt`。
 - 语音识别模型来自 Hugging Face [cstr/cohere-transcribe-2.0-nano-GGUF](https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF) 的 `cohere-transcribe-2-nano-q4_k.gguf`（Cohere Transcribe 2 Nano，Apache-2.0，约 271 MB，文件 SHA-256 `8371A9B6F043166D2775094DE78BF070F949959ABB5739BE247C5300B8DEB3B6`）；许可证见 `licenses\Cohere-Transcribe-2-NANO-LICENSE.txt`，完整来源与第三方组件见 [NOTICE.md](NOTICE.md)。
-- 语音识别固定使用 CrispASR 的 `cohere_v2` 后端和中文（`-l zh`），不提供模型选择、设备选择、GPU 加速或回退逻辑。
+- 语音识别固定使用 CrispASR 的 `cohere_v2` 后端和中文（`-l zh`），CPU-only；不提供模型选择、设备选择、GPU 加速或回退逻辑，也不启用 VAD、说话人分离或热词。抓帧采用基于字幕、场景切换与画面去重的启发式规则，不保证覆盖所有关键动作。
 - 识别由独立进程完成，内存和耗时随 CPU、音频长度变化；30 秒 16 kHz 单声道样本在本机实测约 0.9 秒，长音频请预留足够时间和内存。
 - Windows ARM64、32 位系统、macOS 和 Linux 不在支持范围内。
 
@@ -180,7 +180,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\test.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify-release.ps1 -ReleaseDir .\dist\VideoBundle
 ```
 
-离线测试覆盖 PowerShell 语法、源码清理隔离测试、发布包必选文件/二进制头/模型头校验，以及缺失文件和隐私文件负例。它们不覆盖 GUI、真实平台下载或实际音频推理。
+离线测试覆盖 PowerShell 语法、5 个 .NET 单元测试（设置加密/解密、抓帧分层、链接过滤等）、源码清理隔离测试、发布包必选文件/二进制头/模型头校验，以及缺失文件和隐私文件负例。它们不覆盖 GUI、真实平台下载或实际音频推理。
 
 公开源码前可先预览清理，再将生成物移入仓库外的备份。工具保留源码下载组件和已下载的 ASR 运行时/模型，只移动构建目录、缓存、调试文件及源码旁的 FFmpeg：
 

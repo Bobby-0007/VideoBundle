@@ -5,6 +5,11 @@ on:
     branches: [ main, master ]
     tags: [ 'v*' ]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: videobundle-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,7 +27,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Run offline tests
+      - name: Run tests
         run: ./tools/test.ps1
       - name: Fetch pinned FFmpeg and ASR runtime/model
         run: |

@@ -10,7 +10,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>VideoBundle</AssemblyName>
     <RootNamespace>VideoBundle</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <None Update="engine\VideoBundle.Downloader.exe" CopyToOutputDirectory="PreserveNewest" />
     <None Include="tools\ffmpeg\bin\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\licenses\FFmpeg-GPLv3.txt" Link="licenses\FFmpeg-GPLv3.txt" CopyToOutputDirectory="PreserveNewest" />

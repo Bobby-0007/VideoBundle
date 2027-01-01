@@ -11,4 +11,6 @@
 - 可能受影响的内容
 - 方便联系你的方式
 
-登录 Cookie 保存在本机 `%APPDATA%\VideoBundle\settings.json`。提交日志或截图前，请检查 Cookie、视频链接中的登录参数和包含个人用户名的文件路径。
+登录 Cookie、抖音 Cookie 与 Token 保存在本机 `%APPDATA%\VideoBundle\settings.json`，写入时使用 Windows DPAPI（CurrentUser）加密，旧版明文仅用于迁移读取，损坏密文会清空并记录错误。提交日志或截图前，请检查 Cookie、视频链接中的登录参数和包含个人用户名的文件路径。
+
+扫码登录使用隔离的临时 Edge profile、动态本机回环端口和精确的 `Origin: http://127.0.0.1:<port>`；不会使用 `--remote-allow-origins=*`。登录结束后会终止 Edge 进程树并删除临时 profile。

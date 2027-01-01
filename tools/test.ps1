@@ -10,6 +10,26 @@ foreach ($script in $scripts) {
     if ($errors.Count) { throw "PowerShell syntax error in $($script.FullName): $($errors[0].Message)" }
 }
 Write-Host "PASS parsed $($scripts.Count) PowerShell scripts"
+$dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+if (-not $dotnet) {
+    $sdk = Join-Path (Split-Path $root) '.vb-dotnet8'
+    if (Test-Path (Join-Path $sdk 'dotnet.exe')) {
+        $env:PATH = "$sdk;$env:PATH"
+        $env:DOTNET_ROOT = $sdk
+        if ((Test-Path (Join-Path (Split-Path $root) '.vb-nuget')) -and -not $env:NUGET_PACKAGES) {
+            $env:NUGET_PACKAGES = Join-Path (Split-Path $root) '.vb-nuget'
+        }
+        $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+    }
+}
+if ($dotnet) {
+    $project = Join-Path $tests 'VideoBundle.Tests.csproj'
+    if (!(Test-Path $project)) { throw "Required test project missing: $project" }
+    dotnet test $project -c Release --nologo
+    if ($LASTEXITCODE -ne 0) { throw "dotnet test failed ($LASTEXITCODE)" }
+} else {
+    Write-Host 'SKIP dotnet tests: dotnet SDK not found'
+}
 
 $hostExe = (Get-Process -Id $PID).Path
 $suitePath = Join-Path $tests 'test_clean-source.ps1'

@@ -284,12 +284,12 @@
               <StackPanel>
                 <TextBlock Text="图文套件设置" Style="{StaticResource SectionLabel}"/>
                 <TextBlock Margin="0,8,0,0" Style="{StaticResource DimText}" TextWrapping="Wrap"
-                           Text="解析文件包含：视频简介 + 每段带时间码的旁白音频 + 逐句文字 + 该看画面处的截图，可直接给 AI 阅读。「解析文件 + 视频」会同时保留原视频，并可勾选「一键生成复刻向导」，额外生成一份给 AI 的复刻任务书。"/>
+                           Text="解析文件包含：视频简介 + 每段带时间码的旁白音频 + 逐句文字 + 该看画面处的截图，可直接给 AI 阅读。「解析文件 + 视频」会同时保留原视频，并可勾选「生成复刻任务书」，额外生成一份给 AI 的复刻任务书。"/>
 
                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                   <TextBlock Text="输出内容" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center"/>
                   <Button Style="{StaticResource HelpTip}" Content="?" Margin="6,0,0,0" VerticalAlignment="Center"
-                          ToolTip="「解析文件」= 生成一份 AI 能看懂的图文资料（简介、每段音频、文字、画面截图）；「解析文件 + 视频」= 解析文件并保留原视频，此时可以勾选「一键生成复刻向导」；「只要视频」= 只下载视频文件。"/>
+                          ToolTip="「解析文件」= 生成一份 AI 能看懂的图文资料（简介、每段音频、文字、画面截图）；「解析文件 + 视频」= 解析文件并保留原视频，此时可以勾选「生成复刻任务书」；「只要视频」= 只下载视频文件。"/>
                 </StackPanel>
                 <WrapPanel Margin="0,10,0,0">
                   <RadioButton x:Name="OutBundleRadio" Style="{StaticResource SegmentRadio}" Content="解析文件" GroupName="outmode" IsChecked="True" Checked="OutMode_Changed"/>
@@ -302,7 +302,7 @@
                   <Grid>
                     <StackPanel>
                       <StackPanel Orientation="Horizontal">
-                        <CheckBox x:Name="ReplicaGuideCheck" Style="{StaticResource ToggleSwitch}" Content="一键生成复刻向导"/>
+                        <CheckBox x:Name="ReplicaGuideCheck" Style="{StaticResource ToggleSwitch}" Content="生成复刻任务书"/>
                         <Button Style="{StaticResource HelpTip}" Content="?" Margin="8,0,0,0" VerticalAlignment="Center"
                                 ToolTip="勾选后会额外生成一份给 AI 的任务向导：按视频一步步复刻，并把每一步的产出和原视频里的作者画面对比。它需要保留原视频来抽画面做对比，所以只有「解析文件 + 视频」模式可用。"/>
                       </StackPanel>

@@ -194,98 +194,13 @@ public static class BiliLogin
         return "";
     }
 
-    // 极验验证码兜底：开一个 Edge 小窗口到 B 站登录页，通过 CDP 轮询 Cookie，拿到 SESSDATA 即完成。
-    public static async Task<string?> EdgeLoginAsync(Action<string> onStatus, CancellationToken ct = default)
+    // 极验验证码兜底：使用隔离 profile、动态端口和仅本机的 CDP。
+    public static Task<string?> EdgeLoginAsync(Action<string> onStatus, CancellationToken ct = default)
     {
         string? edge = FindEdge();
-        if (edge == null) { onStatus("找不到 Microsoft Edge，无法打开验证窗口"); return null; }
-
-        string profile = Path.Combine(Path.GetTempPath(), "VideoBundle-edge-login");
-        int port = 9333;
-        var psi = new ProcessStartInfo { FileName = edge, UseShellExecute = false };
-        foreach (var arg in new[]
-                 {
-                     $"--user-data-dir={profile}",
-                     $"--remote-debugging-port={port}",
-                     "--remote-allow-origins=*",
-                     "--no-first-run",
-                     "--no-default-browser-check",
-                     "--window-size=500,760",
-                     "--app=https://passport.bilibili.com/login"
-                 })
-            psi.ArgumentList.Add(arg);
-
-        Process? proc;
-        try { proc = Process.Start(psi); }
-        catch (Exception ex) { onStatus("启动 Edge 失败：" + ex.Message); return null; }
-        if (proc == null) { onStatus("无法启动 Edge"); return null; }
-
-        try
-        {
-            var deadline = DateTime.UtcNow.AddSeconds(180);
-            string? wsUrl = null;
-            for (int i = 0; i < 80 && DateTime.UtcNow < deadline; i++)
-            {
-                if (proc.HasExited) { onStatus("验证窗口已关闭，登录未完成"); return null; }
-                try
-                {
-                    string json = await LocalHttp.GetStringAsync($"http://127.0.0.1:{port}/json");
-                    using var doc = JsonDocument.Parse(json);
-                    foreach (var t in doc.RootElement.EnumerateArray())
-                    {
-                        if (t.TryGetProperty("type", out var ty) && ty.GetString() == "page"
-                            && t.TryGetProperty("webSocketDebuggerUrl", out var wu))
-                        {
-                            wsUrl = wu.GetString();
-                            break;
-                        }
-                    }
-                }
-                catch { }
-                if (!string.IsNullOrEmpty(wsUrl)) break;
-                await Task.Delay(500, ct);
-            }
-            if (string.IsNullOrEmpty(wsUrl)) { onStatus("验证窗口没有就绪"); return null; }
-
-            using var ws = new ClientWebSocket();
-            await ws.ConnectAsync(new Uri(wsUrl), ct);
-
-            int id = 0;
-            var buf = new byte[1024 * 1024];
-            while (DateTime.UtcNow < deadline && !ct.IsCancellationRequested)
-            {
-                if (proc.HasExited) { onStatus("验证窗口已关闭，登录未完成"); return null; }
-
-                id++;
-                string payload = $"{{\"id\":{id},\"method\":\"Network.getAllCookies\"}}";
-                await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(payload)), WebSocketMessageType.Text, true, ct);
-
-                var sb = new StringBuilder();
-                string? msg = null;
-                for (int guard = 0; guard < 8; guard++)
-                {
-                    var res = await ws.ReceiveAsync(new ArraySegment<byte>(buf), ct);
-                    sb.Append(Encoding.UTF8.GetString(buf, 0, res.Count));
-                    if (res.EndOfMessage) { msg = sb.ToString(); break; }
-                }
-                if (msg != null)
-                {
-                    string cookie = ExtractCookie(msg);
-                    if (IsLoginCookie(cookie)) return cookie;
-                }
-                await Task.Delay(1200, ct);
-            }
-            onStatus("等待登录超时，请重试");
-            return null;
-        }
-        catch (OperationCanceledException) { return null; }
-        catch (Exception ex) { onStatus("验证窗口异常：" + ex.Message); return null; }
-        finally
-        {
-            try { if (!proc.HasExited) proc.Kill(true); } catch { }
-        }
+        if (edge == null) { onStatus("找不到 Microsoft Edge，无法打开验证窗口"); return Task.FromResult<string?>(null); }
+        return EdgeCdp.LoginAsync(edge, "https://passport.bilibili.com/login", ExtractCookie, onStatus, ct);
     }
-
     private static string ExtractCookie(string cdpJson)
     {
         try

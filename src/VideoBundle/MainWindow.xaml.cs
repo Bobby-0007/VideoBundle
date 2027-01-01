@@ -1173,7 +1173,7 @@ public partial class MainWindow : Window
         e.Handled = true;
         int c = ShowActionDialog(
             "需要切换输出模式",
-            "「一键生成复刻向导」需要保留原视频来逐帧对比画面，只有「解析文件 + 视频」模式可用。\n\n是否切换到「解析文件 + 视频」模式？",
+            "「生成复刻任务书」需要保留原视频来逐帧对比画面，只有「解析文件 + 视频」模式可用。\n\n是否切换到「解析文件 + 视频」模式？",
             new[] { "暂不切换", "切换到「解析文件 + 视频」" }, 1);
         if (c == 1)
         {
@@ -1304,7 +1304,7 @@ public partial class MainWindow : Window
                 SetStageProgress(100);
                 AppendLog($"[完成] {label} → {bundleDir}");
                 StatusText.Text = $"解析完成 · 已保存到 {bundleDir}";
-                string guidePath = Path.Combine(bundleDir, "复刻任务向导.md");
+                string guidePath = Path.Combine(bundleDir, "复刻任务书.md");
                 if (File.Exists(guidePath)) lastGuidePath = guidePath;
             }
 

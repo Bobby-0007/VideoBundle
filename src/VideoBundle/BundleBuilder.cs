@@ -14,7 +14,7 @@ namespace VideoBundle;
 /// <summary>
 /// 「AI 图文套件」生成器：内置下载引擎下载视频 → ffmpeg 抽出音频 → 内置 CrispASR 句级文字 →
 /// 纯规则（无 AI）按"指示代词 / 看这里 / 场景切换 / 画面去重"抓帧 → 输出 bundle.md + frames/ + audio.m4a。
-/// 抓帧算法参数与 tools/cue_frames.py v3 保持一致。
+/// 抓帧使用本程序内置的启发式规则，不调用外部模型。
 /// </summary>
 public static class BundleBuilder
 {
@@ -145,7 +145,7 @@ public static class BundleBuilder
         line.Contains("nilaoda/BBDown", StringComparison.OrdinalIgnoreCase) ||
         line.StartsWith("repack:", StringComparison.OrdinalIgnoreCase);
 
-    public static async Task<ProcResult> RunAsync(string exe, IEnumerable<string> args, string workDir, Action<string>? onLine = null)
+    public static async Task<ProcResult> RunAsync(string exe, IEnumerable<string> args, string workDir, Action<string>? onLine = null, CancellationToken cancellationToken = default, TimeSpan? timeout = null)
     {
         string exeName = Path.GetFileName(exe);
         Encoding enc = exeName.StartsWith("python", StringComparison.OrdinalIgnoreCase) ||
@@ -204,7 +204,16 @@ public static class BundleBuilder
                 }
             }
         });
-        await Task.WhenAll(t1, t2, proc.WaitForExitAsync());
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(timeout ?? TimeSpan.FromMinutes(30));
+        try { await Task.WhenAll(t1, t2, proc.WaitForExitAsync(timeoutCts.Token)); }
+        catch (OperationCanceledException)
+        {
+            try { if (!proc.HasExited) proc.Kill(true); } catch { }
+            try { await Task.WhenAll(t1, t2).WaitAsync(TimeSpan.FromSeconds(5)); } catch { }
+            res.ExitCode = -1; res.StdErr = errSb.ToString() + "进程超时或已取消";
+            return res;
+        }
         res.ExitCode = proc.ExitCode;
         res.StdErr = errSb.ToString();
         return res;
@@ -259,7 +268,7 @@ public static class BundleBuilder
     {
         var r = await RunAsync(ffmpeg, new[]
         {
-            "-hide_banner", "-i", video, "-vf", $"select='gt(scene,{thresh.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)})',showinfo",
+            "-hide_banner", "-i", video, "-vf", $"fps=2,scale=320:-2,select='gt(scene,{thresh.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)})',showinfo",
             "-an", "-f", "null", "-"
         }, Path.GetDirectoryName(video)!);
         var list = new List<double>();
@@ -644,31 +653,68 @@ public static class BundleBuilder
             cueKeep = Stratify(cooled, Math.Max(1, budget - sceneKeep.Count), duration);
         var plan = cueKeep.Concat(sceneKeep).OrderBy(x => x.t).ToList();
         var chosenSet = new HashSet<Scored>(plan);
-        // 去重挤掉的名额由未入槽的 cue 候选按分数递补
-        var queue = plan.Concat(cooled.Where(c => !chosenSet.Contains(c)).OrderByDescending(c => c.score).ThenBy(c => c.t)).ToList();
+        // 在 cue/scene 分层之后补齐均匀采样点；只有预算仍有余量时才用它们覆盖空白区间。
+        var uniform = new List<Scored>();
+        int remaining = budget - plan.Count;
+        if (duration > 0 && remaining > 0)
+        {
+            double step = duration / budget;
+            for (int i = 0; i < budget; i++)
+            {
+                double t = Math.Min(duration, (i + 0.5) * step);
+                if (!plan.Any(x => Math.Abs(x.t - t) < step * 0.35))
+                    uniform.Add(new Scored { s = new Sentence { idx = 0, start = t, end = t, text = "" }, t = Math.Round(t, 3), score = 0 });
+            }
+            if (uniform.Count > remaining)
+                uniform = Stratify(uniform.OrderBy(x => x.t).ToList(), remaining, duration);
+        }
+        // 优先保留已分层的 plan 和均匀补帧，再由未入槽的 cue 候选按分数递补；
+        // kept 可能不按时间递增，因此去重时必须检查所有窗口内已保留帧，不能提前 break。
+        var queue = plan.OrderBy(c => c.t)
+            .Concat(uniform.OrderBy(c => c.t))
+            .Concat(cooled.Where(c => !chosenSet.Contains(c)).OrderByDescending(c => c.score).ThenBy(c => c.t))
+            .ToList();
 
         string framesDir = Path.Combine(bundleDir, "frames");
         Directory.CreateDirectory(framesDir);
         var kept = new List<Scored>();
         int skippedDup = 0;
-        foreach (var c in queue)
+        int frameConcurrency = Math.Clamp(Environment.ProcessorCount / 2, 2, 6);
+        int frameBatch = Math.Max(8, frameConcurrency * 2);
+        using (var frameGate = new SemaphoreSlim(frameConcurrency))
         {
-            if (kept.Count >= budget) continue;
-            string fn = $"f{c.s.idx:000}_{(long)Math.Round(c.t * 1000):0000000}ms.jpg";
-            string fp = Path.Combine(framesDir, fn);
-            if (!await ExtractFrameAsync(ffmpeg, video, c.t, fp)) continue;
-            ulong h = await DhashAsync(ffmpeg, fp);
-            bool dup = false;
-            for (int i = kept.Count - 1; i >= 0; i--)
+            for (int start = 0; start < queue.Count && kept.Count < budget; start += frameBatch)
             {
-                var k = kept[i];
-                if (c.t - k.t > DedupWindow) break;
-                if (k.isScene) continue;
-                if (BitOperations.PopCount(h ^ k.dhash) <= DhashThresh) { dup = true; break; }
+                var batch = queue.Skip(start).Take(frameBatch).ToList();
+                var prepared = batch.Select(async (c, n) =>
+                {
+                    await frameGate.WaitAsync();
+                    try
+                    {
+                        string fn = $"f{c.s.idx:000}_{(long)Math.Round(c.t * 1000):0000000}ms.jpg";
+                        string fp = Path.Combine(framesDir, fn);
+                        if (!await ExtractFrameAsync(ffmpeg, video, c.t, fp)) return (c, fn, fp, ok: false, hash: 0UL);
+                        return (c, fn, fp, ok: true, hash: await DhashAsync(ffmpeg, fp));
+                    }
+                    finally { frameGate.Release(); }
+                }).ToArray();
+                var preparedResults = await Task.WhenAll(prepared);
+                foreach (var item in preparedResults)
+                {
+                    if (kept.Count >= budget || !item.ok) { try { if (File.Exists(item.fp)) File.Delete(item.fp); } catch { } continue; }
+                    var c = item.c; ulong h = item.hash;
+                    bool dup = false;
+                    foreach (var k in kept)
+                    {
+                        if (Math.Abs(c.t - k.t) > DedupWindow) continue;
+                        if (k.isScene) continue;
+                        if (BitOperations.PopCount(h ^ k.dhash) <= DhashThresh) { dup = true; break; }
+                    }
+                    if (dup) { skippedDup++; try { File.Delete(item.fp); } catch { } continue; }
+                    c.file = "frames/" + item.fn; c.dhash = h; c.hasHash = true;
+                    kept.Add(c);
+                }
             }
-            if (dup) { skippedDup++; try { File.Delete(fp); } catch { } continue; }
-            c.file = "frames/" + fn; c.dhash = h; c.hasHash = true;
-            kept.Add(c);
         }
         kept = kept.OrderBy(x => x.t).ToList();
         log($"预算={budget}（时长 {duration:0}s / 每 {AutoSecPerFrame:0}s 一帧，{MinAutoFrames}~{MaxAutoFrames}），cue候选={cooled.Count}，场景点={scenes.Count}");
@@ -679,19 +725,38 @@ public static class BundleBuilder
         string clipDir = Path.Combine(bundleDir, "audio");
         Directory.CreateDirectory(clipDir);
         var clipBySent = new Dictionary<int, string>();
-        foreach (var s in sentences)
+        var clipSpecs = sentences.Select(s =>
         {
             double st = Math.Max(0, s.start), en = Math.Max(st + 0.2, s.end);
             string fn = $"seg_{s.idx:000}_{(long)Math.Round(st * 1000):000000}-{(long)Math.Round(en * 1000):000000}ms.m4a";
-            string fp = Path.Combine(clipDir, fn);
-            if (!File.Exists(fp))
+            return (s.idx, st, en, fn, fp: Path.Combine(clipDir, fn));
+        }).ToList();
+        foreach (var c in clipSpecs.Where(x => File.Exists(x.fp))) clipBySent[c.idx] = "audio/" + c.fn;
+        var missing = clipSpecs.Where(x => !File.Exists(x.fp)).ToList();
+        if (missing.Count > 0)
+        {
+            // 每批 40 句交给一个 ffmpeg 进程：每批只解码一次 audio.m4a，同时避免句数多时命令行超长。
+            const int audioBatchSize = 40;
+            for (int offset = 0; offset < missing.Count; offset += audioBatchSize)
             {
-                string stS = st.ToString("0.###", CultureInfo.InvariantCulture);
-                string durS = (en - st).ToString("0.###", CultureInfo.InvariantCulture);
-                var rc = await RunAsync(ffmpeg, new[] { "-y", "-v", "error", "-ss", stS, "-t", durS, "-i", audio, "-vn", "-c:a", "aac", "-b:a", "96k", fp }, bundleDir);
-                if (rc.ExitCode != 0 || !File.Exists(fp)) { try { if (File.Exists(fp)) File.Delete(fp); } catch { } continue; }
+                var batch = missing.Skip(offset).Take(audioBatchSize).ToList();
+                var filter = new StringBuilder($"[0:a]asplit={batch.Count}");
+                for (int i = 0; i < batch.Count; i++) filter.Append($"[s{i}]");
+                filter.Append(';');
+                for (int i = 0; i < batch.Count; i++)
+                {
+                    var c = batch[i];
+                    filter.Append($"[s{i}]atrim=start={c.st.ToString("0.###", CultureInfo.InvariantCulture)}:end={c.en.ToString("0.###", CultureInfo.InvariantCulture)},asetpts=PTS-STARTPTS[a{i}];");
+                }
+                var ffArgs = new List<string> { "-y", "-v", "error", "-i", audio, "-filter_complex", filter.ToString() };
+                foreach (var c in batch.Select((x, i) => (x, i)))
+                {
+                    ffArgs.AddRange(new[] { "-map", $"[a{c.i}]", "-vn", "-c:a", "aac", "-b:a", "96k", c.x.fp });
+                }
+                var clipResult = await RunAsync(ffmpeg, ffArgs, bundleDir);
+                if (clipResult.ExitCode != 0) log($"逐句音频切分失败（第 {offset / audioBatchSize + 1} 批）：{clipResult.StdErr.Trim()}");
+                foreach (var c in batch) if (File.Exists(c.fp)) clipBySent[c.idx] = "audio/" + c.fn;
             }
-            clipBySent[s.idx] = "audio/" + fn;
         }
 
         // 画面归属：句子触发的帧归该句；场景切换帧归时间上最近的句子
@@ -756,10 +821,10 @@ public static class BundleBuilder
             new UTF8Encoding(false));
         if (replicaGuide)
         {
-            File.WriteAllText(Path.Combine(bundleDir, "复刻任务向导.md"),
+            File.WriteAllText(Path.Combine(bundleDir, "复刻任务书.md"),
                 BuildReplicaGuide(bvid, bundleDir, info, sentences.Count, kept.Count, clipBySent.Count),
                 new UTF8Encoding(false));
-            log("已生成智能体复刻任务向导: 复刻任务向导.md");
+            log("已生成复刻任务书（供外部 AI 使用）: 复刻任务书.md");
         }
 
         if (!keepVideo)
@@ -787,7 +852,9 @@ public static class BundleBuilder
         string srcUrl = info != null && info.url.Length > 0 ? info.url : $"https://www.bilibili.com/video/{bvid}/";
         bool isDouyinGuide = srcUrl.Contains("douyin.com", StringComparison.OrdinalIgnoreCase);
         var sb = new StringBuilder();
-        sb.AppendLine("# 智能体复刻任务向导");
+        sb.AppendLine("# 复刻任务书（供外部 AI 使用）");
+        sb.AppendLine();
+        sb.AppendLine("> 本程序不调用模型、不自动执行任务、不验证复刻结果；请将本任务书交给外部 AI 或人工执行并自行核对。");
         sb.AppendLine();
         sb.AppendLine("## 一、你的任务");
         sb.AppendLine();
@@ -817,9 +884,9 @@ public static class BundleBuilder
         string reDownload = isDouyinGuide
             ? $"用本软件重新读取并下载同一抖音链接 `{srcUrl}`（输出内容选「解析文件 + 视频」；读取失败时先在设置里登录抖音）"
             : $"用软件自带的下载组件重新下载同一视频到工作区，例如先设 `TEMP=TMP=<工作区>\\.tmp`，再运行 `<软件安装目录>\\engine\\VideoBundle.Downloader.exe https://www.bilibili.com/video/{bvid}/ -p ALL --ffmpeg-path <ffmpeg路径> --work-dir <工作区>\\download`（需要时加 `-tv` 或用户 cookie），或直接用本软件重新解析一次（输出内容选「解析文件 + 视频」）";
-        sb.AppendLine($"6. **自己从视频抓作者参考（每步的中间产出 + 最终产出）**：根据 `bundle.md` 时间线，为每个关键节点/步骤和最终产出找到作者展示对应结果的时间点（以画面为准，不要只看关键词）。视频来源优先级：① 源文件夹里保留的 `video.mp4` 直接用（复刻向导模式默认保留视频）；② 若被移走/没有，就{reDownload}拿到 `video.mp4`；③ 简介给的成品链接且视频看不清时，按步骤 1 请用户提供成品样本。然后用 ffmpeg 按时间抽帧：`ffmpeg -y -ss <秒> -i video.mp4 -frames:v 1 -q:v 2 replica/作者产出/步骤01_<mm:ss>_<句号>.jpg`（最终产出命名 `产出_<mm:ss>_<句号>.jpg`），把每步中间产出和最终产出的作者参考都抽到 `replica/作者产出/`，记下每张对应的时间、句号、步骤号。");
+        sb.AppendLine($"6. **自己从视频抓作者参考（每步的中间产出 + 最终产出）**：根据 `bundle.md` 时间线，为每个关键节点/步骤和最终产出找到作者展示对应结果的时间点（以画面为准，不要只看关键词）。视频来源优先级：① 源文件夹里保留的 `video.mp4` 直接用（生成复刻任务书时默认保留视频）；② 若被移走/没有，就{reDownload}拿到 `video.mp4`；③ 简介给的成品链接且视频看不清时，按步骤 1 请用户提供成品样本。然后用 ffmpeg 按时间抽帧：`ffmpeg -y -ss <秒> -i video.mp4 -frames:v 1 -q:v 2 replica/作者产出/步骤01_<mm:ss>_<句号>.jpg`（最终产出命名 `产出_<mm:ss>_<句号>.jpg`），把每步中间产出和最终产出的作者参考都抽到 `replica/作者产出/`，记下每张对应的时间、句号、步骤号。");
         sb.AppendLine("7. **每个节点和最终产出都做产物对比图 + 对比说明**：对每个关键节点的作者参考画面与你的验证产物、以及最终产出与作者最终成品，逐项对比：文件类型与格式、数量、尺寸/分辨率、时长（视频/音频）、画面布局与文字内容、关键参数（模型/采样器/步数/CFG/seed/分辨率/帧数等）、文件大小量级。把作者画面与你的产出画面拼成左右/上下对比图（如 ffmpeg `hstack` 或 Pillow），每张标注“作者 / 我的复刻 / 步骤号 / 时间 / 句号”，节点对比存到 `replica/交付/对比图/步骤NN_对比_<mm:ss>_<句号>.jpg`，最终产出对比存 `最终产出_对比_<mm:ss>_<句号>.jpg`；并写 `replica/交付/产物对比.md` 逐项写明“一致 / 不一致 + 差异 + 原因 + 证据路径”。**每个节点的差异都必须足够小才能进入下一步**；不一致就回到对应句号/帧修正并重做，直到差异足够小，或按硬规则停下说明无法一致的客观原因。**拿不准时直接问用户**：如果自己判断不了是否合格（比如生成出来的图片风格像不像、产物里有看不清的内容、某个细节无法确认），就把对比图（或对比内容）发给用户，问用户“这样算合格吗 / 哪里不一样”；提问必须用最直白的日常说法，不要带专业词汇，默认用户是小白、什么都不懂。");
-        sb.AppendLine("8. **逐项核对任务书**：写 `replica/交付/任务书核对.md`，把本任务书（复刻任务向导）和视频简介里的所有要求、流程步骤、参数、关键画面逐条列出成清单，每条标注 ✅完成 / ❌未完成 / ⚠️有差异，写明每个节点对比是否通过（差异是否足够小），并附证据路径（命令/截图/文件/日志）。不许漏项、不许笼统写“已完成”。");
+        sb.AppendLine("8. **逐项核对任务书**：写 `replica/交付/任务书核对.md`，把本任务书和视频简介里的所有要求、流程步骤、参数、关键画面逐条列出成清单，每条标注 ✅完成 / ❌未完成 / ⚠️有差异，写明每个节点对比是否通过（差异是否足够小），并附证据路径（命令/截图/文件/日志）。不许漏项、不许笼统写“已完成”。");
         sb.AppendLine("9. **内容总结**：写 `replica/交付/内容总结.md`：视频内容概括、复刻做了什么、用到的资料与路径、最终产出位置、与作者的差异及原因、未成功/受阻的点（写明具体错误）。");
         sb.AppendLine("10. **交付项目的用法**：如果本次复刻部署出了可运行的项目/软件/工作流，写 `replica/交付/使用说明.md`：怎么启动、前置条件/依赖、输入输出目录、关键参数、操作步骤、已知问题；**没有部署好的项目就省略这个文件**。");
         sb.AppendLine();
