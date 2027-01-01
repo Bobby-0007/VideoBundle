@@ -13,7 +13,7 @@
 ## 演示视频
 
 <div align="center">
-<video src="./doc/media/videobundle-promo-v9f-1080p.mp4" poster="./doc/images/promo-poster.jpg" controls muted width="100%"></video>
+<video src="https://raw.githubusercontent.com/Bobby-0007/VideoBundle/main/doc/media/videobundle-promo-v9f-1080p.mp4" poster="https://raw.githubusercontent.com/Bobby-0007/VideoBundle/main/doc/images/promo-poster.jpg" controls muted width="100%"></video>
 </div>
 
 *从一条视频链接，到 AI 能读懂的图文套件（86 秒）。*
